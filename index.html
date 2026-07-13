@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Standalone Monte Carlo target matcher for oil and gas volumetric calculations.">
+  <title>Oil &amp; Gas Target Matcher</title>
+  <style>
+    :root {
+      --page-bg: #f4f7fb;
+      --card-bg: #ffffff;
+      --text: #15202b;
+      --muted: #64748b;
+      --border: #dbe3ee;
+      --primary: #0b7285;
+      --primary-hover: #075d6c;
+      --primary-soft: #e7f5f7;
+      --success: #137333;
+      --success-bg: #eaf7ee;
+      --error: #b42318;
+      --error-bg: #fff1f0;
+      --shadow: 0 10px 30px rgba(31, 41, 55, 0.08);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background: var(--page-bg);
+      line-height: 1.45;
+    }
+
+    .app-shell {
+      width: min(1500px, calc(100% - 32px));
+      margin: 24px auto 48px;
+    }
+
+    .app-header {
+      margin-bottom: 20px;
+    }
+
+    .app-header h1 {
+      margin: 0;
+      font-size: clamp(1.8rem, 3vw, 2.6rem);
+      letter-spacing: -0.03em;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(350px, 0.95fr) minmax(520px, 1.35fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+    }
+
+    .section-title {
+      margin: 0 0 16px;
+      font-size: 1.15rem;
+    }
+
+    .divider {
+      height: 1px;
+      margin: 22px 0;
+      background: var(--border);
+    }
+
+    .mode-grid,
+    .target-grid,
+    .input-pair,
+    .search-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    label,
+    .field-label {
+      display: block;
+      margin-bottom: 7px;
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    input,
+    select,
+    button {
+      font: inherit;
+    }
+
+    input[type="number"],
+    select {
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      color: var(--text);
+      background: #ffffff;
+      outline: none;
+    }
+
+    input[type="number"]:focus,
+    select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(11, 114, 133, 0.13);
+    }
+
+    .helper {
+      margin: -4px 0 16px;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 12px;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 40px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: #fafcff;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-row input {
+      width: 17px;
+      height: 17px;
+      margin: 0;
+      accent-color: var(--primary);
+    }
+
+    .check-row span {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .bound-card {
+      margin-bottom: 12px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fbfdff;
+    }
+
+    .bound-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 0.93rem;
+      font-weight: 700;
+    }
+
+    .mode-badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      color: #075d6c;
+      background: var(--primary-soft);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .mini-label {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    details {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fbfdff;
+    }
+
+    summary {
+      padding: 13px 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .details-body {
+      padding: 2px 14px 15px;
+    }
+
+    .primary-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 16px;
+      border: 1px solid var(--primary);
+      border-radius: 9px;
+      color: #ffffff;
+      background: var(--primary);
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+
+    .primary-button:hover:not(:disabled) {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .primary-button:disabled {
+      opacity: 0.62;
+      cursor: wait;
+    }
+
+    .progress-wrap {
+      margin-top: 18px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 7px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 11px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e9eef5;
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--primary);
+      transition: width 0.1s linear;
+    }
+
+    .status-box {
+      min-height: 45px;
+      margin-top: 12px;
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: #40566b;
+      background: #fafcff;
+      font-size: 0.9rem;
+    }
+
+    .status-box.success {
+      border-color: #add5b7;
+      color: var(--success);
+      background: var(--success-bg);
+    }
+
+    .status-box.error {
+      border-color: #f0b4ae;
+      color: var(--error);
+      background: var(--error-bg);
+    }
+
+    .results-panel {
+      margin-top: 20px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .metric {
+      min-width: 0;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fbfdff;
+    }
+
+    .metric-label {
+      margin-bottom: 7px;
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .metric-value {
+      overflow-wrap: anywhere;
+      font-size: clamp(0.95rem, 1.8vw, 1.25rem);
+      font-weight: 800;
+    }
+
+    .subheading {
+      margin: 20px 0 10px;
+      font-size: 1rem;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #ffffff;
+    }
+
+    th,
+    td {
+      padding: 11px 13px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    th {
+      color: #ffffff;
+      background: var(--primary);
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    noscript {
+      display: block;
+      margin: 20px;
+      padding: 16px;
+      border: 1px solid #f0b4ae;
+      border-radius: 8px;
+      color: var(--error);
+      background: var(--error-bg);
+    }
+
+    @media (max-width: 1100px) {
+      .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 980px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell {
+        width: min(100% - 18px, 1500px);
+        margin-top: 10px;
+      }
+
+      .card {
+        padding: 16px;
+      }
+
+      .mode-grid,
+      .target-grid,
+      .checkbox-grid,
+      .input-pair,
+      .search-grid,
+      .metrics {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <noscript>This application requires JavaScript. Enable JavaScript in your browser and reopen the file.</noscript>
+
+  <main class="app-shell">
+    <header class="app-header">
+      <h1>Oil &amp; Gas Target Matcher</h1>
+    </header>
+
+    <div class="layout">
+      <section class="card" aria-labelledby="inputsHeading">
+        <h2 id="inputsHeading" class="section-title">A) Fluid + Target + Variables</h2>
+
+        <div class="mode-grid">
+          <div class="field">
+            <label for="fluidType">Fluid type</label>
+            <select id="fluidType">
+              <option value="oil">Oil</option>
+              <option value="gas">Gas</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="targetBasis">Target basis</label>
+            <select id="targetBasis">
+              <option value="inPlace">In place</option>
+              <option value="recoverable" selected>Recoverable</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="target-grid">
+          <div class="field">
+            <label id="targetVolumeLabel" for="targetVolume">Target recoverable oil</label>
+            <input id="targetVolume" type="number" min="0" step="1" value="100">
+          </div>
+          <div class="field">
+            <label for="targetUnit">Target unit</label>
+            <select id="targetUnit"></select>
+          </div>
+        </div>
+
+        <p id="modeHelper" class="helper">Oil mode uses Boi. Recovery factor is included because the target basis is recoverable.</p>
+
+        <div class="divider"></div>
+
+        <div class="field-label">Choose variables to adjust</div>
+        <div id="checkboxContainer" class="checkbox-grid"></div>
+
+        <div class="divider"></div>
+
+        <h2 class="section-title">B) Bounds / Fixed Values</h2>
+        <div id="boundsContainer"></div>
+
+        <details>
+          <summary>Output formatting</summary>
+          <div class="details-body">
+            <div class="input-pair">
+              <div>
+                <label class="mini-label" for="outputUnit">Results unit</label>
+                <select id="outputUnit"></select>
+              </div>
+              <div>
+                <label class="mini-label" for="outputDecimals">Display decimals</label>
+                <input id="outputDecimals" type="number" min="0" max="6" step="1" value="0">
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="card" aria-labelledby="searchHeading">
+        <h2 id="searchHeading" class="section-title">C) Search + Results</h2>
+
+        <div class="search-grid">
+          <div class="field">
+            <label for="trialCount">Number of trials</label>
+            <input id="trialCount" type="number" min="500" max="200000" step="500" value="20000">
+          </div>
+          <div class="field">
+            <label for="randomSeed">Random seed</label>
+            <input id="randomSeed" type="number" min="0" step="1" value="1">
+          </div>
+        </div>
+
+        <button id="runButton" class="primary-button" type="button">Run Search</button>
+
+        <div class="progress-wrap" aria-live="polite">
+          <div class="progress-meta">
+            <span>Search progress</span>
+            <span id="progressText">0%</span>
+          </div>
+          <div id="progressTrack" class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="progressBar" class="progress-bar"></div>
+          </div>
+        </div>
+
+        <div id="statusBox" class="status-box">Ready. Select the fluid, target basis, and search ranges, then choose “Run Search.”</div>
+
+        <div id="resultsPanel" class="results-panel hidden">
+          <div class="metrics">
+            <div class="metric">
+              <div class="metric-label">Target</div>
+              <div id="metricTarget" class="metric-value">—</div>
+            </div>
+            <div class="metric">
+              <div id="metricBestLabel" class="metric-label">Best Match</div>
+              <div id="metricBest" class="metric-value">—</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Absolute Error</div>
+              <div id="metricError" class="metric-value">—</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Relative Error</div>
+              <div id="metricRelativeError" class="metric-value">—</div>
+            </div>
+          </div>
+
+          <h3 class="subheading">Best Match Table</h3>
+          <div class="table-scroll">
+            <table id="resultsTable">
+              <thead>
+                <tr><th>Item</th><th>Value</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    "use strict";
+
+    const FLUID_UNITS = Object.freeze({
+      oil: Object.freeze({ STB: 1, MSTB: 1e3, MMSTB: 1e6 }),
+      gas: Object.freeze({ SCF: 1, MSCF: 1e3, MMSCF: 1e6, BSCF: 1e9 })
+    });
+
+    const MODE_TARGET_STATE = {
+      oil: { value: 100, targetUnit: "MSTB", outputUnit: "MSTB", decimals: 2 },
+      gas: { value: 100, targetUnit: "MMSCF", outputUnit: "MMSCF", decimals: 2 }
+    };
+
+    const DEFINITION_LIBRARY = Object.freeze({
+      area: Object.freeze({
+        key: "area", label: "Area", unit: "acres",
+        minAllowed: 0, maxAllowed: 10000000, step: 1,
+        defaultMin: 5, defaultMax: 50, defaultFixed: 10, defaultAdjusted: true
+      }),
+      h: Object.freeze({
+        key: "h", label: "Net pay, h", unit: "ft",
+        minAllowed: 0, maxAllowed: 10000, step: 1,
+        defaultMin: 5, defaultMax: 50, defaultFixed: 10, defaultAdjusted: true
+      }),
+      por: Object.freeze({
+        key: "por", label: "Porosity", unit: "%",
+        minAllowed: 0, maxAllowed: 100, step: 0.1,
+        defaultMin: 10, defaultMax: 25, defaultFixed: 18, defaultAdjusted: true
+      }),
+      sw: Object.freeze({
+        key: "sw", label: "Water saturation, Sw", unit: "%",
+        minAllowed: 0, maxAllowed: 100, step: 0.1,
+        defaultMin: 15, defaultMax: 35, defaultFixed: 25, defaultAdjusted: false
+      }),
+      boi: Object.freeze({
+        key: "boi", label: "Oil FVF, Boi", unit: "rb/STB",
+        minAllowed: 0.000001, maxAllowed: 20, step: 0.01,
+        defaultMin: 1.10, defaultMax: 1.60, defaultFixed: 1.20, defaultAdjusted: false,
+        positiveOnly: true
+      }),
+      bgi: Object.freeze({
+        key: "bgi", label: "Gas FVF, Bgi", unit: "rcf/SCF",
+        minAllowed: 0.000001, maxAllowed: 1, step: 0.0001,
+        defaultMin: 0.0030, defaultMax: 0.0100, defaultFixed: 0.0050, defaultAdjusted: false,
+        positiveOnly: true
+      }),
+      rfOil: Object.freeze({
+        key: "rfOil", label: "Oil recovery factor", unit: "%",
+        minAllowed: 0, maxAllowed: 100, step: 0.1,
+        defaultMin: 5, defaultMax: 25, defaultFixed: 15, defaultAdjusted: false
+      }),
+      rfGas: Object.freeze({
+        key: "rfGas", label: "Gas recovery factor", unit: "%",
+        minAllowed: 0, maxAllowed: 100, step: 0.1,
+        defaultMin: 50, defaultMax: 90, defaultFixed: 75, defaultAdjusted: false
+      })
+    });
+
+    const boundState = Object.fromEntries(
+      Object.values(DEFINITION_LIBRARY).map((definition) => [
+        definition.key,
+        {
+          min: definition.defaultMin,
+          max: definition.defaultMax,
+          fixed: definition.defaultFixed,
+          adjusted: definition.defaultAdjusted
+        }
+      ])
+    );
+
+    let currentFluid = "oil";
+    let currentDefinitions = [];
+    let lastBest = null;
+    let lastBestError = null;
+    let lastTargetBase = null;
+    let running = false;
+
+    const byId = (id) => document.getElementById(id);
+
+    function numberOrNaN(input) {
+      return input ? input.valueAsNumber : Number.NaN;
+    }
+
+    function formatNumber(value, decimals = 0) {
+      return new Intl.NumberFormat("en-US", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      }).format(value);
+    }
+
+    function getFluid() {
+      return byId("fluidType").value;
+    }
+
+    function getTargetBasis() {
+      return byId("targetBasis").value;
+    }
+
+    function getVolumeLabels(fluid = getFluid(), basis = getTargetBasis()) {
+      const inPlace = fluid === "oil" ? "OOIP" : "GIIP / OGIP";
+      const recoverable = fluid === "oil" ? "Recoverable Oil" : "Recoverable Gas";
+      return {
+        inPlace,
+        recoverable,
+        matched: basis === "inPlace" ? inPlace : recoverable
+      };
+    }
+
+    function getDefinitions(fluid = getFluid(), basis = getTargetBasis()) {
+      const definitions = [
+        DEFINITION_LIBRARY.area,
+        DEFINITION_LIBRARY.h,
+        DEFINITION_LIBRARY.por,
+        DEFINITION_LIBRARY.sw,
+        fluid === "oil" ? DEFINITION_LIBRARY.boi : DEFINITION_LIBRARY.bgi
+      ];
+
+      if (basis === "recoverable") {
+        definitions.push(fluid === "oil" ? DEFINITION_LIBRARY.rfOil : DEFINITION_LIBRARY.rfGas);
+      }
+
+      return definitions;
+    }
+
+    function getUnitMap(fluid = getFluid()) {
+      return FLUID_UNITS[fluid];
+    }
+
+    function populateUnitSelect(select, unitMap, preferredUnit) {
+      select.innerHTML = "";
+      for (const unit of Object.keys(unitMap)) {
+        const option = document.createElement("option");
+        option.value = unit;
+        option.textContent = unit;
+        select.appendChild(option);
+      }
+      select.value = Object.hasOwn(unitMap, preferredUnit) ? preferredUnit : Object.keys(unitMap)[0];
+    }
+
+    function getOutputDecimals() {
+      const raw = numberOrNaN(byId("outputDecimals"));
+      return Number.isFinite(raw) ? Math.max(0, Math.min(6, Math.trunc(raw))) : 0;
+    }
+
+    function formatVolume(valueBase, unit = byId("outputUnit").value, decimals = getOutputDecimals(), fluid = getFluid()) {
+      const factor = FLUID_UNITS[fluid][unit];
+      return `${formatNumber(valueBase / factor, decimals)} ${unit}`;
+    }
+
+    function formatPercentFromFraction(value, decimals = 1) {
+      return `${formatNumber(value * 100, decimals)}%`;
+    }
+
+    function saveTargetState(fluid = currentFluid) {
+      if (!MODE_TARGET_STATE[fluid]) return;
+      const numericValue = numberOrNaN(byId("targetVolume"));
+      MODE_TARGET_STATE[fluid] = {
+        value: Number.isFinite(numericValue) ? numericValue : MODE_TARGET_STATE[fluid].value,
+        targetUnit: byId("targetUnit").value || MODE_TARGET_STATE[fluid].targetUnit,
+        outputUnit: byId("outputUnit").value || MODE_TARGET_STATE[fluid].outputUnit,
+        decimals: getOutputDecimals()
+      };
+    }
+
+    function captureBoundState() {
+      for (const definition of currentDefinitions) {
+        const checkbox = byId(`adj-${definition.key}`);
+        if (checkbox) boundState[definition.key].adjusted = checkbox.checked;
+
+        const minInput = byId(`${definition.key}Min`);
+        const maxInput = byId(`${definition.key}Max`);
+        const fixedInput = byId(`${definition.key}Fixed`);
+
+        if (minInput && Number.isFinite(minInput.valueAsNumber)) {
+          boundState[definition.key].min = minInput.valueAsNumber;
+        }
+        if (maxInput && Number.isFinite(maxInput.valueAsNumber)) {
+          boundState[definition.key].max = maxInput.valueAsNumber;
+        }
+        if (fixedInput && Number.isFinite(fixedInput.valueAsNumber)) {
+          boundState[definition.key].fixed = fixedInput.valueAsNumber;
+        }
+      }
+    }
+
+    function inputHtml(id, value, min, max, step, ariaLabel) {
+      return `<input id="${id}" type="number" value="${value}" min="${min}" max="${max}" step="${step}" aria-label="${ariaLabel}">`;
+    }
+
+    function renderVariableControls() {
+      currentDefinitions = getDefinitions();
+      const checkboxContainer = byId("checkboxContainer");
+      const boundsContainer = byId("boundsContainer");
+      checkboxContainer.innerHTML = "";
+      boundsContainer.innerHTML = "";
+
+      for (const definition of currentDefinitions) {
+        const state = boundState[definition.key];
+
+        const checkboxLabel = document.createElement("label");
+        checkboxLabel.className = "check-row";
+        checkboxLabel.innerHTML = `
+          <input id="adj-${definition.key}" type="checkbox" ${state.adjusted ? "checked" : ""}>
+          <span>Adjust ${definition.label}${definition.unit ? ` (${definition.unit})` : ""}</span>`;
+        checkboxContainer.appendChild(checkboxLabel);
+
+        const card = document.createElement("div");
+        card.className = "bound-card";
+        const title = `${definition.label}${definition.unit ? ` (${definition.unit})` : ""}`;
+
+        if (state.adjusted) {
+          card.innerHTML = `
+            <div class="bound-title">
+              <span>${title}</span>
+              <span class="mode-badge">Range</span>
+            </div>
+            <div class="input-pair">
+              <div>
+                <label class="mini-label" for="${definition.key}Min">Minimum</label>
+                ${inputHtml(`${definition.key}Min`, state.min, definition.minAllowed, definition.maxAllowed, definition.step, `${definition.label} minimum`)}
+              </div>
+              <div>
+                <label class="mini-label" for="${definition.key}Max">Maximum</label>
+                ${inputHtml(`${definition.key}Max`, state.max, definition.minAllowed, definition.maxAllowed, definition.step, `${definition.label} maximum`)}
+              </div>
+            </div>`;
+        } else {
+          card.innerHTML = `
+            <div class="bound-title">
+              <span>${title}</span>
+              <span class="mode-badge">Fixed</span>
+            </div>
+            <div>
+              <label class="mini-label" for="${definition.key}Fixed">Fixed value</label>
+              ${inputHtml(`${definition.key}Fixed`, state.fixed, definition.minAllowed, definition.maxAllowed, definition.step, `${definition.label} fixed value`)}
+            </div>`;
+        }
+
+        boundsContainer.appendChild(card);
+
+        byId(`adj-${definition.key}`).addEventListener("change", () => {
+          captureBoundState();
+          renderVariableControls();
+          clearResults("Variable selection changed. Run the search again.");
+        });
+      }
+    }
+
+    function updateModeUi({ fluidChanged = false } = {}) {
+      if (fluidChanged) {
+        saveTargetState(currentFluid);
+        captureBoundState();
+        currentFluid = getFluid();
+      }
+
+      const fluid = getFluid();
+      const basis = getTargetBasis();
+      const labels = getVolumeLabels(fluid, basis);
+      const state = MODE_TARGET_STATE[fluid];
+      const unitMap = getUnitMap(fluid);
+
+      populateUnitSelect(byId("targetUnit"), unitMap, state.targetUnit);
+      populateUnitSelect(byId("outputUnit"), unitMap, state.outputUnit);
+      byId("targetVolume").value = state.value;
+      byId("outputDecimals").value = state.decimals;
+      byId("targetUnit").dataset.previousUnit = byId("targetUnit").value;
+
+      byId("targetVolumeLabel").textContent = `Target ${labels.matched}`;
+      byId("modeHelper").textContent = basis === "recoverable"
+        ? `${fluid === "oil" ? "Oil" : "Gas"} mode uses ${fluid === "oil" ? "Boi (rb/STB)" : "Bgi (rcf/SCF)"}. Recovery factor is included because the target basis is recoverable.`
+        : `${fluid === "oil" ? "Oil" : "Gas"} mode uses ${fluid === "oil" ? "Boi (rb/STB)" : "Bgi (rcf/SCF)"}. Recovery factor is not used for an in-place target.`;
+
+      renderVariableControls();
+      clearResults("Mode updated. Review the target and parameter ranges, then run the search.");
+    }
+
+    function clearResults(message) {
+      lastBest = null;
+      lastBestError = null;
+      lastTargetBase = null;
+      byId("resultsPanel").classList.add("hidden");
+      updateProgress(0);
+      setStatus(message || "Ready.");
+    }
+
+    function readVariableConfig(definition) {
+      const adjusted = byId(`adj-${definition.key}`).checked;
+
+      if (adjusted) {
+        const min = numberOrNaN(byId(`${definition.key}Min`));
+        const max = numberOrNaN(byId(`${definition.key}Max`));
+        if (!Number.isFinite(min) || !Number.isFinite(max)) {
+          throw new Error(`${definition.label}: enter both a minimum and maximum value.`);
+        }
+        if (min > max) {
+          throw new Error(`${definition.label}: the minimum cannot be greater than the maximum.`);
+        }
+        if (min < definition.minAllowed || max > definition.maxAllowed) {
+          throw new Error(`${definition.label}: use values between ${definition.minAllowed} and ${definition.maxAllowed}.`);
+        }
+        if (definition.positiveOnly && min <= 0) {
+          throw new Error(`${definition.label} must be greater than zero.`);
+        }
+        return { adjusted: true, min, max };
+      }
+
+      const fixed = numberOrNaN(byId(`${definition.key}Fixed`));
+      if (!Number.isFinite(fixed)) {
+        throw new Error(`${definition.label}: enter a fixed value.`);
+      }
+      if (fixed < definition.minAllowed || fixed > definition.maxAllowed) {
+        throw new Error(`${definition.label}: use a value between ${definition.minAllowed} and ${definition.maxAllowed}.`);
+      }
+      if (definition.positiveOnly && fixed <= 0) {
+        throw new Error(`${definition.label} must be greater than zero.`);
+      }
+      return { adjusted: false, fixed };
+    }
+
+    function readSearchConfiguration() {
+      const fluid = getFluid();
+      const basis = getTargetBasis();
+      const targetValue = numberOrNaN(byId("targetVolume"));
+      const targetUnit = byId("targetUnit").value;
+      const trialsRaw = numberOrNaN(byId("trialCount"));
+      const seedRaw = numberOrNaN(byId("randomSeed"));
+
+      if (!Number.isFinite(targetValue) || targetValue < 0) {
+        throw new Error("Target volume must be zero or greater.");
+      }
+      if (!Number.isFinite(trialsRaw) || trialsRaw < 500 || trialsRaw > 200000) {
+        throw new Error("The number of trials must be between 500 and 200,000.");
+      }
+      if (!Number.isFinite(seedRaw) || seedRaw < 0) {
+        throw new Error("Random seed must be zero or greater.");
+      }
+
+      const variables = {};
+      for (const definition of currentDefinitions) {
+        variables[definition.key] = readVariableConfig(definition);
+      }
+
+      return {
+        fluid,
+        basis,
+        targetBase: targetValue * FLUID_UNITS[fluid][targetUnit],
+        trials: Math.trunc(trialsRaw),
+        seed: Math.trunc(seedRaw) >>> 0,
+        variables
+      };
+    }
+
+    function mulberry32(seed) {
+      let state = seed >>> 0;
+      return function random() {
+        state = (state + 0x6D2B79F5) | 0;
+        let value = Math.imul(state ^ (state >>> 15), 1 | state);
+        value = value + Math.imul(value ^ (value >>> 7), 61 | value) ^ value;
+        return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function sampleVariable(config, random) {
+      return config.adjusted ? config.min + random() * (config.max - config.min) : config.fixed;
+    }
+
+    function calculateCandidate(configuration, random) {
+      const area = sampleVariable(configuration.variables.area, random);
+      const h = sampleVariable(configuration.variables.h, random);
+      const porosity = sampleVariable(configuration.variables.por, random) / 100;
+      const sw = sampleVariable(configuration.variables.sw, random) / 100;
+      const fvfKey = configuration.fluid === "oil" ? "boi" : "bgi";
+      const fvf = sampleVariable(configuration.variables[fvfKey], random);
+
+      const hydrocarbonPoreTerm = area * h * porosity * (1 - sw);
+      const inPlace = configuration.fluid === "oil"
+        ? 7758 * hydrocarbonPoreTerm / fvf
+        : 43560 * hydrocarbonPoreTerm / fvf;
+
+      let rf = null;
+      let recoverable = null;
+      if (configuration.basis === "recoverable") {
+        const rfKey = configuration.fluid === "oil" ? "rfOil" : "rfGas";
+        rf = sampleVariable(configuration.variables[rfKey], random) / 100;
+        recoverable = inPlace * rf;
+      }
+
+      const matched = configuration.basis === "inPlace" ? inPlace : recoverable;
+      return { area, h, porosity, sw, fvf, rf, inPlace, recoverable, matched };
+    }
+
+    function updateProgress(fraction) {
+      const bounded = Math.max(0, Math.min(1, fraction));
+      const percent = Math.round(bounded * 100);
+      byId("progressBar").style.width = `${percent}%`;
+      byId("progressText").textContent = `${percent}%`;
+      byId("progressTrack").setAttribute("aria-valuenow", String(percent));
+    }
+
+    function setStatus(message, type = "normal") {
+      const box = byId("statusBox");
+      box.textContent = message;
+      box.className = "status-box";
+      if (type === "success") box.classList.add("success");
+      if (type === "error") box.classList.add("error");
+    }
+
+    function buildResultRows(best, targetBase, errorBase) {
+      const labels = getVolumeLabels(best.fluid, best.basis);
+      const unit = byId("outputUnit").value;
+      const decimals = getOutputDecimals();
+      const rows = [
+        ["Fluid", best.fluid === "oil" ? "Oil" : "Gas"],
+        ["Target basis", best.basis === "inPlace" ? "In place" : "Recoverable"],
+        ["Area (acres)", formatNumber(best.area, 2)],
+        ["Net pay, h (ft)", formatNumber(best.h, 2)],
+        ["Porosity", formatPercentFromFraction(best.porosity, 2)],
+        ["Water saturation, Sw", formatPercentFromFraction(best.sw, 2)]
+      ];
+
+      if (best.fluid === "oil") {
+        rows.push(["Oil FVF, Boi (rb/STB)", formatNumber(best.fvf, 3)]);
+      } else {
+        rows.push(["Gas FVF, Bgi (rcf/SCF)", formatNumber(best.fvf, 5)]);
+      }
+
+      if (best.basis === "recoverable") {
+        rows.push(["Recovery factor", formatPercentFromFraction(best.rf, 2)]);
+      }
+
+      rows.push([labels.inPlace, formatVolume(best.inPlace, unit, decimals, best.fluid)]);
+      if (best.basis === "recoverable") {
+        rows.push([labels.recoverable, formatVolume(best.recoverable, unit, decimals, best.fluid)]);
+      }
+      rows.push([`Target ${labels.matched}`, formatVolume(targetBase, unit, decimals, best.fluid)]);
+      rows.push(["Absolute error", formatVolume(errorBase, unit, decimals, best.fluid)]);
+
+      return rows;
+    }
+
+    function renderResults() {
+      if (!lastBest || !Number.isFinite(lastBestError) || !Number.isFinite(lastTargetBase)) return;
+
+      const labels = getVolumeLabels(lastBest.fluid, lastBest.basis);
+      const unit = byId("outputUnit").value;
+      const decimals = getOutputDecimals();
+      const relativeError = lastTargetBase === 0
+        ? (lastBestError === 0 ? 0 : Number.POSITIVE_INFINITY)
+        : lastBestError / Math.abs(lastTargetBase);
+
+      byId("metricTarget").textContent = formatVolume(lastTargetBase, unit, decimals, lastBest.fluid);
+      byId("metricBestLabel").textContent = labels.matched;
+      byId("metricBest").textContent = formatVolume(lastBest.matched, unit, decimals, lastBest.fluid);
+      byId("metricError").textContent = formatVolume(lastBestError, unit, decimals, lastBest.fluid);
+      byId("metricRelativeError").textContent = Number.isFinite(relativeError)
+        ? `${formatNumber(relativeError * 100, 4)}%`
+        : "∞";
+
+      const rows = buildResultRows(lastBest, lastTargetBase, lastBestError);
+      const tbody = byId("resultsTable").querySelector("tbody");
+      tbody.innerHTML = "";
+      for (const [item, value] of rows) {
+        const tr = document.createElement("tr");
+        const itemCell = document.createElement("td");
+        const valueCell = document.createElement("td");
+        itemCell.textContent = item;
+        valueCell.textContent = value;
+        tr.append(itemCell, valueCell);
+        tbody.appendChild(tr);
+      }
+
+      byId("resultsPanel").classList.remove("hidden");
+    }
+
+    async function runSearch() {
+      if (running) return;
+
+      let configuration;
+      try {
+        captureBoundState();
+        saveTargetState(getFluid());
+        configuration = readSearchConfiguration();
+      } catch (error) {
+        setStatus(error.message || "Check the input values.", "error");
+        return;
+      }
+
+      running = true;
+      const runButton = byId("runButton");
+      runButton.disabled = true;
+      runButton.textContent = "Searching…";
+      byId("resultsPanel").classList.add("hidden");
+      updateProgress(0);
+      setStatus("Search started…");
+
+      const random = mulberry32(configuration.seed);
+      const chunkSize = Math.max(300, Math.floor(configuration.trials / 50));
+      let best = null;
+      let bestError = Number.POSITIVE_INFINITY;
+
+      try {
+        for (let start = 0; start < configuration.trials; start += chunkSize) {
+          const count = Math.min(chunkSize, configuration.trials - start);
+
+          for (let index = 0; index < count; index += 1) {
+            const candidate = calculateCandidate(configuration, random);
+            const error = Math.abs(candidate.matched - configuration.targetBase);
+
+            if (Number.isFinite(error) && error < bestError) {
+              bestError = error;
+              best = {
+                ...candidate,
+                fluid: configuration.fluid,
+                basis: configuration.basis
+              };
+            }
+          }
+
+          const completed = start + count;
+          updateProgress(completed / configuration.trials);
+          if (best) {
+            const labels = getVolumeLabels(configuration.fluid, configuration.basis);
+            setStatus(
+              `Best so far → ${labels.matched} = ${formatVolume(best.matched, byId("outputUnit").value, getOutputDecimals(), configuration.fluid)} | Error = ${formatVolume(bestError, byId("outputUnit").value, getOutputDecimals(), configuration.fluid)}`
+            );
+          }
+
+          await new Promise((resolve) => window.requestAnimationFrame(resolve));
+        }
+
+        if (!best) {
+          throw new Error("No valid result was generated. Check the ranges, especially the formation volume factor.");
+        }
+
+        lastBest = best;
+        lastBestError = bestError;
+        lastTargetBase = configuration.targetBase;
+        updateProgress(1);
+        renderResults();
+
+        const labels = getVolumeLabels(configuration.fluid, configuration.basis);
+        setStatus(
+          `Done. Best ${labels.matched} = ${formatVolume(best.matched, byId("outputUnit").value, getOutputDecimals(), configuration.fluid)} | Absolute error = ${formatVolume(bestError, byId("outputUnit").value, getOutputDecimals(), configuration.fluid)}`,
+          "success"
+        );
+      } catch (error) {
+        setStatus(error.message || "The search could not be completed.", "error");
+      } finally {
+        running = false;
+        runButton.disabled = false;
+        runButton.textContent = "Run Search";
+      }
+    }
+
+    byId("fluidType").addEventListener("change", () => updateModeUi({ fluidChanged: true }));
+
+    byId("targetBasis").addEventListener("change", () => {
+      captureBoundState();
+      renderVariableControls();
+      const labels = getVolumeLabels();
+      byId("targetVolumeLabel").textContent = `Target ${labels.matched}`;
+      byId("modeHelper").textContent = getTargetBasis() === "recoverable"
+        ? `${getFluid() === "oil" ? "Oil" : "Gas"} mode uses ${getFluid() === "oil" ? "Boi (rb/STB)" : "Bgi (rcf/SCF)"}. Recovery factor is included because the target basis is recoverable.`
+        : `${getFluid() === "oil" ? "Oil" : "Gas"} mode uses ${getFluid() === "oil" ? "Boi (rb/STB)" : "Bgi (rcf/SCF)"}. Recovery factor is not used for an in-place target.`;
+      clearResults("Target basis changed. Review the parameters, then run the search.");
+    });
+
+    byId("targetUnit").addEventListener("change", () => {
+      const fluid = getFluid();
+      const unitMap = getUnitMap(fluid);
+      const oldUnit = byId("targetUnit").dataset.previousUnit;
+      const newUnit = byId("targetUnit").value;
+      const currentValue = numberOrNaN(byId("targetVolume"));
+
+      if (Number.isFinite(currentValue) && oldUnit && unitMap[oldUnit] && unitMap[newUnit]) {
+        byId("targetVolume").value = currentValue * unitMap[oldUnit] / unitMap[newUnit];
+      }
+      byId("targetUnit").dataset.previousUnit = newUnit;
+      saveTargetState(fluid);
+      clearResults("Target unit changed. Run the search again.");
+    });
+
+    byId("targetVolume").addEventListener("change", () => {
+      saveTargetState(getFluid());
+      clearResults("Target changed. Run the search again.");
+    });
+
+    byId("outputUnit").addEventListener("change", () => {
+      saveTargetState(getFluid());
+      if (lastBest) renderResults();
+    });
+
+    byId("outputDecimals").addEventListener("change", () => {
+      saveTargetState(getFluid());
+      if (lastBest) renderResults();
+    });
+
+    byId("runButton").addEventListener("click", runSearch);
+
+    populateUnitSelect(byId("targetUnit"), FLUID_UNITS.oil, MODE_TARGET_STATE.oil.targetUnit);
+    populateUnitSelect(byId("outputUnit"), FLUID_UNITS.oil, MODE_TARGET_STATE.oil.outputUnit);
+    byId("targetUnit").dataset.previousUnit = byId("targetUnit").value;
+    renderVariableControls();
+  </script>
+</body>
+</html>
